@@ -5,7 +5,7 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.2.0-EE4C2C?logo=pytorch&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 [![Model Weights](https://img.shields.io/badge/🤗%20Model-Weights-yellow)](https://huggingface.co/ishaan1402/crack-seg)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Automated crack detection from high-resolution UAV bridge imagery; powered by U-Net, an Encoder-Decoder CNN model with skip connections. 
 
@@ -232,3 +232,9 @@ python scripts/threshold_sweep.py --data_dir /path/to/my_split_dir --output_dir 
 ```
 
 Match up the best performing thresholds which maxes overall Dice and displays performance charts in `reports/pr_curve.png`.
+
+## License
+
+Code and model weights are released under the [Apache License 2.0](LICENSE).
+
+The training datasets (UAV Kaggle, DeepCrack, CRACK500, CFD, GAPS384 and the others listed above) are not included in this repo and keep their own licenses. Several are for research or non-commercial use only, so check their terms before reusing the data.

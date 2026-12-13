@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Deep learning semantic segmentation pipeline for bridge crack mapping."
 authors = ["Ishaan <ishaan@example.com>"]
 readme = "README.md"
+license = "Apache-2.0"
 packages = [{include = "src"}]
 
 [tool.poetry.dependencies]
