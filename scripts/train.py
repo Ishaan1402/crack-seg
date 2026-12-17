@@ -204,6 +204,14 @@ def main(argv: list[str] | None = None) -> None:
     resolution = args.resolution or resolution
     batch_size = args.batch_size or preset_batch
     use_amp = args.amp if args.amp is not None else device.type == "cuda"
+    if use_amp and device.type != "cuda":
+        # Mixed precision here is CUDA-only; autocast on MPS is not supported
+        # by the pinned torch version, so fall back to full precision.
+        print(f"--amp ignored on {device.type}; training in fp32")
+        use_amp = False
+    # torch.autocast rejects device_type="mps" even when disabled, so pass
+    # "cpu" there; with use_amp False it is a no-op.
+    amp_device = "cuda" if device.type == "cuda" else "cpu"
 
     model = UNet(
         in_channels=3,
@@ -275,7 +283,7 @@ def main(argv: list[str] | None = None) -> None:
             imgs = imgs.to(device)
             masks = _mask_permute(masks).to(device)
             optimizer.zero_grad()
-            with torch.autocast(device_type=device.type, enabled=use_amp):
+            with torch.autocast(device_type=amp_device, enabled=use_amp):
                 if args.deep_supervision:
                     logits, aux = model.forward_deep(imgs)
                     loss = criterion(logits, masks, aux)

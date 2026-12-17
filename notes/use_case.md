@@ -10,4 +10,3 @@
 Semantic Segmentation vs Object Detection
 - Most SotA YOLO/mased CNN models identify cracks and assign them a label
 - We offer the precise boundaries and shape to assist as a guide in repairs
-  - We also are better at finding finer cracks than SotA
