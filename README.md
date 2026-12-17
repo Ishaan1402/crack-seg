@@ -5,11 +5,14 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.2.0-EE4C2C?logo=pytorch&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 [![Model Weights](https://img.shields.io/badge/🤗%20Model-Weights-yellow)](https://huggingface.co/ishaan1402/crack-seg)
+[![Live Demo](https://img.shields.io/badge/🤗%20Demo-Live-orange)](https://huggingface.co/spaces/ishaan1402/crack-seg-demo)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Automated crack detection from high-resolution UAV bridge imagery; powered by U-Net, an Encoder-Decoder CNN model with skip connections. 
 
 **Poster:** [Automated Bridge Surface Crack Detection using UAV Imagery and Deep Learning Segmentation](references/bridge_crack_detection_poster_final.pdf) — AI Student Symposium 2026
+
+**Live demo:** [ishaan1402/crack-seg-demo](https://huggingface.co/spaces/ishaan1402/crack-seg-demo), a Gradio app on Hugging Face ZeroGPU that runs `unet_v3.pth` on your own photos. It sleeps after 48 hours without visitors, so the first load can take a few seconds.
 
 **Model weights:** [ishaan1402/crack-seg](https://huggingface.co/ishaan1402/crack-seg) on Hugging Face
 
@@ -35,7 +38,7 @@ Automated crack detection from high-resolution UAV bridge imagery; powered by U-
 
 
 
-## SparkNotes
+## Overview
 
 **Problem:** Bridge inspections are slow, dangerous, expensive, and require lane closures or scaffolding. Inspectors need to locate thin cracks in thousands of square feet of concrete. High-res drone images (4K/8K) normally exceed GPU memory limits if fed directly, while downsampling destroys detail in said images.
 
@@ -125,6 +128,7 @@ crack-seg/
 │   ├── models/          # Custom U-Net
 │   ├── utils/           # Visual overlay helpers
 │   └── app.py           # FastAPI server
+├── space/               # Gradio demo deployed to the Hugging Face Space
 └── tests/               # Pytest unit and integration test suite
 ```
 
@@ -138,7 +142,7 @@ crack-seg/
 
 ### 1. Sliding Window Inference (`src/inference/`)
 
-High-resolution drone photos cannot fit in the model all at once, so we seperate them into overlapping squares, run the model on each square, then stitch the results back together.
+High-resolution drone photos cannot fit in the model all at once, so we separate them into overlapping squares, run the model on each square, then stitch the results back together.
 
 - Default patch size is 448×448 with 50% overlap (each step moves 224px).
 - Overlapping regions are averaged together. Patches near the center of each square are weighted more than edges in order to remove the seam lines between tiles.
@@ -214,8 +218,8 @@ curl -X POST -F "file=@input/example_1.jpeg" \
   "http://127.0.0.1:8000/predict?overlay_type=both&threshold=0.5&overlap=0.5" \
   --output "output/result_panel_$(date +%Y%m%d_%H%M%S).jpg"
 
-  # Predict, save a side by side comparative panel, and report response headers
-  curl -X POST -F "file=@input/example_1.jpeg" \
+# Predict, save a side by side comparative panel, and report response headers
+curl -X POST -F "file=@input/example_1.jpeg" \
   'http://127.0.0.1:8000/predict?overlay_type=both&threshold=0.5&overlap=0.5' \
   -o "output/result_panel_$(date +%Y%m%d_%H%M%S).jpg" \
   -D -
@@ -232,6 +236,10 @@ python scripts/threshold_sweep.py --data_dir /path/to/my_split_dir --output_dir 
 ```
 
 Match up the best performing thresholds which maxes overall Dice and displays performance charts in `reports/pr_curve.png`.
+
+## Credits
+
+crack-seg started as a two-person course project for CSC 525 at NC State (Kunj Patel and Ishaan Patel, instructor Dr. Edgar Lobaton), shown as the poster above at the 2026 AI Student Symposium. The v3 model and the Hugging Face demo are later work by Ishaan Patel.
 
 ## License
 
