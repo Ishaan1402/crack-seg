@@ -46,7 +46,7 @@ crack images (samples from the DeepCrack dataset).
 
 ## Limits
 
-- Longest side up to 8192 px; decoded size up to ~50 MB.
+- Up to 8192 px per side, so 4K and 8K (7680×4320) photos work.
 - This Space runs on free ZeroGPU hardware, so daily GPU time is shared:
   about 5 minutes per day for logged-in free accounts and 2 minutes for
   anonymous visitors. Large images consume more time than small ones.

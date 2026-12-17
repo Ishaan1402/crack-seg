@@ -37,9 +37,10 @@ CHECKPOINT_PATH = os.path.join(BASE_DIR, "checkpoints", "unet_v3.pth")
 HF_REPO_ID = "ishaan1402/crack-seg"
 HF_FILENAME = "unet_v3.pth"
 
-# Parity with the FastAPI service limits (50 MB payload, 8192 px sides).
+# Same side limit as the FastAPI service (8192 px). The service also caps the
+# uploaded file at 50 MB; that is compressed size, so it is not a pixel limit.
 MAX_IMAGE_DIM = 8192
-MAX_PIXELS = 17_500_000  # ~50 MB decoded RGB
+MAX_PIXELS = MAX_IMAGE_DIM * MAX_IMAGE_DIM  # 67M px, so 8K UHD (33M) fits
 
 settings = SystemSettings.load_from_yaml(CONFIG_PATH)
 device = select_device()
@@ -255,7 +256,7 @@ def _analyze(image: np.ndarray):
         )
     if h * w > MAX_PIXELS:
         raise ValueError(
-            "Image decodes to more than ~50 MB; please upload a smaller or downscaled version."
+            f"Image has {h * w / 1e6:.0f}M pixels; the limit is {MAX_PIXELS / 1e6:.0f}M. Please downscale it."
         )
 
     t0 = time.perf_counter()
@@ -660,7 +661,7 @@ if gr is not None:
         )
 
         gr.Markdown(
-            "**Notes:** images up to 8192 px per side and ~50 MB decoded. "
+            "**Notes:** images up to 8192 px per side, so 4K and 8K photos work. "
             "This Space runs on free ZeroGPU hardware, so daily GPU time is shared "
             "(about 5 minutes/day for logged-in free accounts, 2 minutes for anonymous "
             "visitors). Model: [ishaan1402/crack-seg](https://huggingface.co/ishaan1402/crack-seg) · "
