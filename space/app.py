@@ -83,7 +83,10 @@ def estimate_duration(image: np.ndarray) -> int:
         return len(starts)
 
     n_patches = n_starts(h) * n_starts(w)
-    return int(min(120, max(10, 8 + n_patches * 0.04)))
+    # Measured on ZeroGPU: ~0.0064 s per patch (8192x8192 = 1296 patches in
+    # 8.3 s). ZeroGPU charges the requested time against the visitor's daily
+    # quota, so ask for ~3x the measured rate instead of a large flat margin.
+    return int(min(120, max(10, 5 + n_patches * 0.02)))
 
 
 def _to_rgb(image: np.ndarray) -> np.ndarray:
@@ -243,8 +246,18 @@ def _build_report(original_bgr, mask_bgr, heat_bgr, s: dict) -> np.ndarray:
     return np.vstack([header, canvas, captions])
 
 
+def _infer(image: np.ndarray):
+    """GPU part only: sliding-window inference. Everything else runs on CPU."""
+    t0 = time.perf_counter()
+    probs, binary_mask, _ = predictor.predict_large_image(image)
+    return probs, binary_mask, time.perf_counter() - t0
+
+
+infer = spaces.GPU(duration=estimate_duration)(_infer) if spaces is not None else _infer
+
+
 def _analyze(image: np.ndarray):
-    """Run sliding-window inference and return the full inspection result set."""
+    """Validate, run inference on the GPU, then build the outputs on CPU."""
     if image is None:
         raise ValueError("Please upload an image.")
     image = _to_rgb(image)
@@ -259,9 +272,7 @@ def _analyze(image: np.ndarray):
             f"Image has {h * w / 1e6:.0f}M pixels; the limit is {MAX_PIXELS / 1e6:.0f}M. Please downscale it."
         )
 
-    t0 = time.perf_counter()
-    probs, binary_mask, _ = predictor.predict_large_image(image)
-    elapsed_s = time.perf_counter() - t0
+    probs, binary_mask, elapsed_s = infer(image)
 
     image_bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
     mask_bgr = create_visual_overlay(image_bgr, binary_mask, "mask", settings)
@@ -297,7 +308,9 @@ def _analyze(image: np.ndarray):
     )
 
 
-analyze = spaces.GPU(duration=estimate_duration)(_analyze) if spaces is not None else _analyze
+# Validation and output rendering stay outside the GPU call so they do not use
+# the visitor's ZeroGPU quota.
+analyze = _analyze
 
 if gr is not None:
     # Gradio renders the Image placeholder as escaped text (no HTML), so keep
